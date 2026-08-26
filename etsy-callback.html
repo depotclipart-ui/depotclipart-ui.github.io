@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Authorization complete</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; margin: 0;
+         min-height: 100vh; display: flex; align-items: center;
+         justify-content: center; background: #f9fafb; color: #101828; }
+  main { max-width: 34rem; padding: 2rem; text-align: center; }
+  h1 { font-size: 1.25rem; margin: 0 0 .75rem; }
+  p { color: #475467; line-height: 1.5; margin: 0 0 1rem; }
+  code { display: block; word-break: break-all; background: #fff; padding: .75rem;
+         border: 1px solid #d0d5dd; border-radius: .5rem; font-size: .8rem;
+         text-align: left; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Finishing sign-in…</h1>
+  <p id="note">You can close this tab once the application says it is connected.</p>
+  <div id="manual" class="hidden">
+    <p>Copy this code into the application:</p>
+    <code id="code"></code>
+  </div>
+</main>
+<script>
+// Etsy требует redirect_uri по HTTPS, поэтому вернуться напрямую на локальный
+// сервер приложения нельзя - Etsy присылает код сюда, а эта страница
+// перебрасывает его дальше. Порт локального сервера приходит в state
+// («<случайное>.<порт>»): он выбирается свободным при каждом входе, так что
+// зашить его числом в страницу нельзя.
+(function () {
+  var q = new URLSearchParams(location.search);
+  var code = q.get("code"), state = q.get("state") || "", err = q.get("error");
+  var title = document.getElementById("title"), note = document.getElementById("note");
+
+  if (err) {
+    title.textContent = "Sign-in was not completed";
+    note.textContent = "Etsy reported: " + err + ". You can close this tab and try again.";
+    return;
+  }
+  var port = /\.(\d{2,5})$/.exec(state);
+  if (code && port) {
+    location.replace("http://127.0.0.1:" + port[1] + "/?" + q.toString());
+    return;
+  }
+  // Порта нет - отдаём код пользователю, чтобы вход не оказался в тупике.
+  title.textContent = code ? "Almost done" : "Nothing to do here";
+  note.textContent = code
+    ? "The application could not be reached automatically."
+    : "This page only completes an application sign-in.";
+  if (code) {
+    document.getElementById("code").textContent = code;
+    document.getElementById("manual").classList.remove("hidden");
+  }
+})();
+</script>
+</body>
+</html>
